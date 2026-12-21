@@ -1,0 +1,269 @@
+{
+  "generated": "2026-12-20 20:14",
+  "dataset": {
+    "name": "Steel Industry Energy Consumption (UCI ML Repository, id 851)",
+    "type": "real plant meter data, 15-minute intervals",
+    "rows": 35040,
+    "rows_in_file": 35040,
+    "from": "2018-01-01",
+    "to": "2018-12-31",
+    "cleaning": "each day's final reading is stamped 00:00 on the same date in the file; it is moved to midnight of the next day so all 35,040 readings fall in order in 2018",
+    "note": "Real readings from a steel plant (DAEWOO Steel, South Korea, 2018). Re-priced with an Indian ToD tariff and the CEA grid factor; faults in the detection test are planted."
+  },
+  "assumptions": {
+    "base_rate_inr_per_kwh": 8.0,
+    "tod_windows": [
+      [
+        "night",
+        0,
+        9,
+        1.0
+      ],
+      [
+        "solar",
+        9,
+        17,
+        0.8
+      ],
+      [
+        "peak",
+        17,
+        24,
+        1.2
+      ]
+    ],
+    "grid_ef_t_per_mwh": 0.71,
+    "contract_kva": 720,
+    "flexible_share_of_peak": 0.2,
+    "idle_cut_share": 0.3
+  },
+  "ledger": {
+    "kwh": 959636.7,
+    "mwh": 959.6,
+    "inr": 7157751.0,
+    "inr_flat": 7677094.0,
+    "tco2": 681.3,
+    "peak_kw": 628.7,
+    "peak_kva": 701.4,
+    "pf_energy_weighted": 0.883,
+    "by_window": {
+      "night": {
+        "kwh": 132288.0,
+        "inr": 1058303.0,
+        "share_kwh": 0.138
+      },
+      "peak": {
+        "kwh": 251380.0,
+        "inr": 2413247.0,
+        "share_kwh": 0.262
+      },
+      "solar": {
+        "kwh": 575969.0,
+        "inr": 3686201.0,
+        "share_kwh": 0.6
+      }
+    }
+  },
+  "baseline": {
+    "train_period": "2018-01-01 to 2018-06-30",
+    "model": "shape(15-min slot, weekday) x trailing 7-day activity level",
+    "test_period": "2018-07-01 to 2018-12-31 (unseen)",
+    "hourly": {
+      "n": 4416,
+      "cv_rmse": 0.712,
+      "nmbe": -0.0157,
+      "limit_cv": 0.3,
+      "limit_nmbe": 0.1,
+      "pass": false
+    },
+    "daily": {
+      "n": 184,
+      "cv_rmse": 0.401,
+      "nmbe": -0.0158
+    },
+    "monthly": {
+      "n": 6,
+      "cv_rmse": 0.099,
+      "nmbe": -0.0189,
+      "limit_cv": 0.15,
+      "limit_nmbe": 0.05,
+      "pass": true
+    }
+  },
+  "baseline_period_bias": -0.0155,
+  "detection": {
+    "method": "10 runs; each plants 20 faults of each type (60 total) into the real Jul-Dec 2018 data, then scores alerts",
+    "by_type": {
+      "drift": {
+        "recall": {
+          "mean": 0.505,
+          "min": 0.35,
+          "max": 0.65
+        },
+        "median_hours_to_alert": {
+          "mean": 18.53,
+          "min": 10.8,
+          "max": 35.2
+        }
+      },
+      "idle": {
+        "recall": {
+          "mean": 1.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "median_hours_to_alert": {
+          "mean": 2.8,
+          "min": 2.8,
+          "max": 2.8
+        }
+      },
+      "pf": {
+        "recall": {
+          "mean": 0.955,
+          "min": 0.9,
+          "max": 1.0
+        },
+        "median_hours_to_alert": {
+          "mean": 1.2,
+          "min": 1.2,
+          "max": 1.2
+        }
+      }
+    },
+    "overall_recall": {
+      "mean": 0.82,
+      "min": 0.767,
+      "max": 0.867
+    },
+    "precision": {
+      "mean": 0.565,
+      "min": 0.529,
+      "max": 0.605
+    },
+    "f1": {
+      "mean": 0.669,
+      "min": 0.626,
+      "max": 0.712
+    },
+    "counts_per_run": {
+      "planted": 60.0,
+      "caught": 49.2,
+      "missed": 10.8,
+      "alerts": 89.0,
+      "matched_alerts": 51.1,
+      "unmatched_alerts": 37.9,
+      "duplicate_alerts": 2.1
+    },
+    "definitions": {
+      "caught": "a planted fault counts as caught when an alert of the same type overlaps its window (alert starts before the fault ends + 2 h and ends after the fault starts)",
+      "recall": "planted faults caught / planted faults",
+      "precision": "event level, one alert per fault: caught faults / (caught faults + alerts touching no planted fault). Extra alerts on an already-caught fault are counted separately as duplicates. Alerts caused by real behaviour in the data count as false, so it is a lower bound",
+      "runs": "each run plants faults on different, randomly chosen days of Jul-Dec 2018 (fixed seeds)"
+    },
+    "unmatched_alerts_per_week": {
+      "mean": 1.451,
+      "min": 1.26,
+      "max": 1.61
+    },
+    "alerts_on_untouched_data": {
+      "total": 37,
+      "per_week": 1.42,
+      "by_type": {
+        "drift": 31,
+        "idle": 4,
+        "pf": 2
+      }
+    }
+  },
+  "tariff_shift": {
+    "flexible_share_assumed": 0.2,
+    "kwh_moved": 50276.0,
+    "share_of_total_kwh": 0.0524,
+    "cost_before_inr": 7157751.0,
+    "cost_after_inr": 6996868.0,
+    "saving_inr": 160883.0,
+    "saving_pct": 0.02248,
+    "kwh_unchanged": true,
+    "max_kw_before": 628.7,
+    "max_kw_after": 628.7,
+    "max_kva_before": 701.4,
+    "max_kva_after": 701.4,
+    "intervals_over_warn_before": 6,
+    "intervals_over_warn_after": 6,
+    "intervals_over_contract_before": 0,
+    "intervals_over_contract_after": 0,
+    "warn_kva": 662.0,
+    "cap_kva": 662.0
+  },
+  "tariff_shift_sensitivity": [
+    {
+      "flexible_share": 0.1,
+      "saving_inr": 80442.0,
+      "saving_pct": 0.01124
+    },
+    {
+      "flexible_share": 0.2,
+      "saving_inr": 160883.0,
+      "saving_pct": 0.02248
+    },
+    {
+      "flexible_share": 0.3,
+      "saving_inr": 241325.0,
+      "saving_pct": 0.03372
+    }
+  ],
+  "demand_guard": {
+    "contract_kva": 720,
+    "warn_at_kva": 662.0,
+    "intervals_over_warn": 6,
+    "days_with_warning": 6,
+    "max_kva": 701.0
+  },
+  "power_factor": {
+    "busy_intervals": 13818,
+    "busy_pf_median": 0.916,
+    "busy_share_below_0_90": 0.392,
+    "apfc_kvar_p95": 110.0,
+    "kvarh_to_compensate": 127538.0
+  },
+  "pilot_attribution": [
+    {
+      "action": "Night idle trim only",
+      "kwh_saved": 2637.0,
+      "kwh_pct": 0.006,
+      "inr_saved": 20316.0,
+      "inr_pct": 0.0063,
+      "tco2_avoided": 1.87
+    },
+    {
+      "action": "ToD shift only",
+      "kwh_saved": 0.0,
+      "kwh_pct": 0.0,
+      "inr_saved": 68130.0,
+      "inr_pct": 0.0211,
+      "tco2_avoided": 0.0
+    },
+    {
+      "action": "Both actions",
+      "kwh_saved": 2637.0,
+      "kwh_pct": 0.006,
+      "inr_saved": 88037.0,
+      "inr_pct": 0.0272,
+      "tco2_avoided": 1.87
+    }
+  ],
+  "alert_followup": {
+    "alerts": 37,
+    "cleared_next_3_days": 28,
+    "recurred_next_3_days": 9,
+    "note": "same clock hours on the next 3 days of real data; nobody acted in 2018, so this measures persistence, not savings"
+  },
+  "pilot_scenario_total": {
+    "saved_inr": 88037.0,
+    "saved_pct_inr": 0.0272,
+    "saved_kwh": 2636.0,
+    "saved_pct_kwh": 0.006,
+    "avoided_tco2": 1.87
+  }
+}
