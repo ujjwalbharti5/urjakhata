@@ -2,11 +2,11 @@
 
 **An energy ledger for India's small factories.** UrjaKhata turns 15-minute meter readings, and the day's output in tonnes, into rupees, kWh per tonne, kgCO₂ and one clear action for the shop floor. It flags equipment faults from the electrical signature, moves flexible load into cheaper solar hours, tracks each alert from detection to verification, and produces an evidence report that says plainly what is measured, what is simulated and what still needs field verification.
 
-UrjaKhata is a software layer: it reads any Modbus energy meter, including the Schneider Electric meters many plants already have, and adds the rupee, per-tonne and shop-floor action layer on top.
+UrjaKhata is designed as a software layer for standard industrial Modbus energy meters (compatibility with specific Schneider Electric models to be validated during deployment). It adds the rupee, per-tonne and shop-floor action layer on top.
 
 Built for the **Schneider Electric Yuva Yodha Energy Tech Hackathon 2026, Challenge 04: Smart Manufacturing (Industrial Energy & Process Efficiency).**
 
-**Live demo:** open `web/index.html` in any browser, or the GitHub Pages link in the repo description.
+**Live demo:** https://ujjwalbharti5.github.io/urjakhata/ (or open `web/index.html` in any browser).
 
 ---
 
@@ -29,7 +29,7 @@ Full detail: [`results/RESULTS.md`](results/RESULTS.md). Every number below is r
 | Test | Result |
 |---|---|
 | Faults caught (60 planted faults × 10 runs on real data) | **82%** overall: 100% night load left on (2.8 h to alert), 96% capacitor-bank failure (1.2 h), 51% slow +12–20% over-consumption (18.5 h) |
-| Detection counts (average per run) | 60 planted, 49.2 caught, 10.8 missed; 89 alerts raised, 51.1 matched. 2.1 duplicate alerts, 37.9 false alerts. Event-level precision 57% (lower bound), F1 0.67 |
+| Detection counts (average per run) | 60 planted, 49.2 caught, 10.8 missed; 89 alerts raised, 51.1 matched. 2.1 duplicate alerts, 37.9 unmatched alerts, conservatively treated as false positives. Event-level precision 56.5% (lower bound), F1 0.67 (also a lower bound) |
 | Alerts on the untouched real data | 37 in Jul–Dec (1.4 per week); no recurrence observed in the same hours over the next 3 days for 28, recurred for 9. Cannot be confirmed without plant logs |
 | ToD load shift, 20% of peak energy flexible (modelled) | **−2.2% bill (₹1.61 lakh/yr)**, same kWh; highest demand 701 → 701 kVA, intervals above 662 kVA 6 → 6 (no new exceedances); 1.1% at 10%, 3.4% at 30% |
 | Baseline accuracy, unseen Jul–Dec | Monthly CV(RMSE) **9.9%**, NMBE −1.9%: meets ASHRAE G14 monthly limits. Hourly CV(RMSE) 71%: needs production data |
