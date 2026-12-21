@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UrjaKhata · Evidence report</title>
+<script src="data/urjakhata.js"></script>
+<style>
+body{font-family:Inter,Segoe UI,Arial,sans-serif;color:#1d2f29;max-width:820px;margin:0 auto;padding:32px 28px;line-height:1.5;font-size:13.5px}
+h1{font-size:24px;margin:0 0 4px;color:#0b3d2e}h2{font-size:15px;margin:26px 0 8px;color:#0b3d2e;border-bottom:2px solid #3dcd58;padding-bottom:4px}
+.sub{color:#5d6f68;margin:0 0 14px}.tag{display:inline-block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:2px 7px;border-radius:4px;margin-left:6px;vertical-align:middle}
+.m{background:#e3f5e8;color:#1f8f3a}.s{background:#fff3dc;color:#9a6a00}.u{background:#eef0f2;color:#55606a}
+table{width:100%;border-collapse:collapse;margin:6px 0 4px}th,td{padding:5px 8px;border-bottom:1px solid #e3ebe7;text-align:left}th{background:#f4f8f6;font-size:12px}.n{text-align:right}
+tr.t td{font-weight:700;border-top:2px solid #0b3d2e}.note{color:#5d6f68;font-size:12px}
+.hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}.mark{font-size:30px;font-weight:800;color:#3dcd58}
+button{font:inherit;background:#0b3d2e;color:#fff;border:0;border-radius:6px;padding:7px 14px;cursor:pointer}
+@media print{button{display:none}body{padding:0}}
+</style>
+</head>
+<body>
+<div class="hdr"><div><h1>Measurement evidence and savings assessment</h1><p class="sub" id="sub"></p></div><div class="mark">उ</div></div>
+<button id="pr">Print / save as PDF</button>
+<div id="out"></div>
+<script>
+(function(){
+const D=window.URJA,R=D.results,$=s=>document.querySelector(s);
+const f=(n,d=0)=>Number(n).toLocaleString("en-IN",{maximumFractionDigits:d,minimumFractionDigits:d}),p=(x,d=1)=>(x*100).toFixed(d)+"%";
+$("#sub").textContent=`${D.meta.plant} · data ${R.dataset.from} to ${R.dataset.to} · generated ${R.generated}`;
+$("#pr").onclick=()=>{try{window.print()}catch(e){}};
+const b=R.baseline,d=R.detection,L=R.ledger,t=R.tariff_shift,ok=x=>x?"meets":"misses";
+let h=`<h2>0 · Data and status of each claim</h2>
+<table><tr><th>Item</th><th>Status</th></tr>
+<tr><td>Meter readings: ${f(R.dataset.rows)} × 15-min intervals (kWh, kVArh, PF)</td><td>Real (UCI Steel Industry dataset, CC BY 4.0)</td></tr>
+<tr><td>Indian ToD tariff, contract demand ${R.demand_guard.contract_kva} kVA</td><td>Assumed</td></tr>
+<tr><td>Faults in the detection test; savings scenario</td><td>Simulated on the real readings</td></tr>
+<tr><td>Field savings</td><td>Not yet verified: needs a pilot</td></tr></table>
+<h2>1 · Baseline model validation <span class="tag m">Measured</span></h2>
+<p>Trained Jan–Jun 2018, tested on Jul–Dec 2018 (unseen). Accuracy checked against ASHRAE Guideline 14.</p>
+<table><tr><th>Metric</th><th class="n">Result</th><th class="n">Limit</th><th>Verdict</th></tr>
+<tr><td>Monthly CV(RMSE)</td><td class="n">${p(b.monthly.cv_rmse)}</td><td class="n">15%</td><td>${ok(b.monthly.cv_rmse<=.15)}</td></tr>
+<tr><td>Monthly NMBE</td><td class="n">${p(b.monthly.nmbe)}</td><td class="n">±5%</td><td>${ok(Math.abs(b.monthly.nmbe)<=.05)}</td></tr>
+<tr><td>Hourly CV(RMSE)</td><td class="n">${p(b.hourly.cv_rmse,0)}</td><td class="n">30%</td><td>${ok(b.hourly.pass)}</td></tr></table>
+<p class="note">Hourly accuracy fails because the dataset has no production record; the pilot adds daily tonnage for a production-adjusted baseline.</p>
+<h2>2 · Fault detection test <span class="tag m">Measured</span></h2>
+<p>${d.method}.</p>
+<table><tr><th>Fault type</th><th class="n">Recall (mean)</th><th class="n">Range</th><th class="n">Median hours to alert</th></tr>
+${[["idle","Load left on at night"],["pf","Capacitor bank failure"],["drift","Sustained over-consumption"]].map(([k,n])=>`<tr><td>${n}</td><td class="n">${p(d.by_type[k].recall.mean,0)}</td><td class="n">${p(d.by_type[k].recall.min,0)}–${p(d.by_type[k].recall.max,0)}</td><td class="n">${d.by_type[k].median_hours_to_alert.mean.toFixed(1)}</td></tr>`).join("")}
+<tr class="t"><td>All</td><td class="n">${p(d.overall_recall.mean,0)}</td><td class="n">${p(d.overall_recall.min,0)}–${p(d.overall_recall.max,0)}</td><td></td></tr></table>
+<p>Per run (average): ${f(d.counts_per_run.planted)} planted, ${f(d.counts_per_run.caught,1)} caught, ${f(d.counts_per_run.missed,1)} missed; ${f(d.counts_per_run.alerts,1)} alerts raised, ${f(d.counts_per_run.duplicate_alerts,1)} duplicate alerts on already-caught faults; event-level precision TP÷(TP+FP) ${p(d.precision.mean,1)} (lower bound: alerts from real behaviour in the data count as false), F1 ${d.f1.mean.toFixed(2)} (also a lower bound).</p>
+<h2>3 · Savings scenario <span class="tag s">Simulated</span></h2>
+<p>Coach actions applied to the real Jul–Dec 2018 readings: 30% of excess night load trimmed; 20% of peak-window energy moved to solar hours under a kVA cap. Output unchanged.</p>
+<table><tr><th>Action</th><th class="n">kWh saved</th><th class="n">% kWh</th><th class="n">₹ saved</th><th class="n">% bill</th><th class="n">t CO₂</th></tr>
+${R.pilot_attribution.map(a=>`<tr${a.action==="Both actions"?' class="t"':""}><td>${a.action}</td><td class="n">${f(a.kwh_saved)}</td><td class="n">${p(a.kwh_pct)}</td><td class="n">${f(a.inr_saved)}</td><td class="n">${p(a.inr_pct)}</td><td class="n">${a.tco2_avoided.toFixed(2)}</td></tr>`).join("")}</table>
+<table><tr><th>Apparent demand check</th><th class="n">Before</th><th class="n">After</th></tr>
+<tr><td>Highest 15-min kVA</td><td class="n">${f(t.max_kva_before)}</td><td class="n">${f(t.max_kva_after)}</td></tr>
+<tr><td>Intervals above ${f(t.warn_kva)} kVA warning</td><td class="n">${t.intervals_over_warn_before}</td><td class="n">${t.intervals_over_warn_after}</td></tr>
+<tr><td>Intervals above ${R.demand_guard.contract_kva} kVA contract</td><td class="n">${t.intervals_over_contract_before}</td><td class="n">${t.intervals_over_contract_after}</td></tr></table>
+<h2>4 · Verification status <span class="tag u">Not field-verified</span></h2>
+<p>These results are from a public dataset and a simulation. Field verification in a pilot needs: (1) daily production tonnage, (2) the supervisor's action log from the coach, (3) a reference-meter check, and (4) savings reported against a production-adjusted baseline, ideally reviewed by an accredited energy auditor. The method is IPMVP-inspired (whole facility); this report is not a certified M&amp;V statement.</p>
+<p class="note">Plant year: ${f(L.mwh,0)} MWh, ₹${f(L.inr/1e5,2)} lakh on the assumed ToD tariff, ${f(L.tco2,0)} t CO₂ (CEA 0.710 t/MWh). UrjaKhata prototype · Schneider Electric Yuva Yodha 2026 · Challenge 04.</p>`;
+$("#out").innerHTML=h;
+})();
+</script>
+</body>
+</html>

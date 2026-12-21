@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UrjaKhata · Energy ledger</title>
+<meta name="claude:search" content="An energy-management dashboard prototype for small factories, running on a year of real 15-minute meter readings. Tabs show an owner overview, a per-tonne energy ledger with daily output entry, a replayed live day with a WhatsApp-style coach in English and Hindi, fault detection with a detect-act-verify workflow, a time-of-day tariff optimiser and an evidence report. Clean green and white industrial dashboard style.">
+<meta name="description" content="UrjaKhata prototype: an energy ledger, health watch, tariff optimiser and proof pack for small factories, running on real plant meter data.">
+<link rel="stylesheet" href="style.css">
+<script src="vendor/chart.umd.min.js"></script>
+<script src="data/urjakhata.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="mark">उ</div>
+    <div>
+      <div class="name">UrjaKhata</div>
+      <div class="tag">Every unit, accounted for</div>
+    </div>
+  </div>
+  <nav id="tabs" aria-label="Screens">
+    <button data-tab="overview" class="on">Owner view</button>
+    <button data-tab="ledger">Per-tonne ledger</button>
+    <button data-tab="live">Live floor</button>
+    <button data-tab="health">Health watch</button>
+    <button data-tab="tariff">Tariff optimiser</button>
+    <button data-tab="proof">Proof Pack</button>
+    <button data-tab="data">Data &amp; method</button>
+  </nav>
+  <div class="prov" title="Meter readings are real (UCI steel plant, 2018). Indian tariff and contract demand are assumptions. Faults in tests and savings scenarios are simulated."><span class="dot"></span>Real meter data · tariff assumed · tests simulated</div>
+</header>
+
+<main>
+<!-- OWNER VIEW -->
+<section id="overview" class="tab on">
+  <div class="head">
+    <h1>What energy cost this plant in 2018, and where to act</h1>
+    <p class="sub">Real meter data, every 15 minutes for a full year, priced on an Indian Time-of-Day tariff.</p>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="card ledger-strip" id="ledgerPanel"></div>
+  <div class="grid g2">
+    <div class="card"><h3>Monthly bill and energy</h3><canvas id="cMonthly" height="220"></canvas></div>
+    <div class="card"><h3>When the plant draws power</h3><p class="note">Average kW by hour. Shaded: solar tariff window 09–17 (cheaper) and peak window 17–24 (dearer).</p><canvas id="cProfile" height="200"></canvas></div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3>Where the rupees go</h3><canvas id="cWindow" height="200"></canvas></div>
+    <div class="card"><h3>Top actions this half-year</h3><p class="note">Alerts the engine raised on the real Jul–Dec data, ranked by estimated exposure (₹ if the anomaly is real, avoidable waste; not verified savings).</p><div id="topActions" class="actions"></div></div>
+  </div>
+</section>
+
+<!-- PER-TONNE LEDGER -->
+<section id="ledger" class="tab">
+  <div class="head">
+    <h1>A factory doesn't make kWh. It makes tonnes.</h1>
+    <p class="sub">Enter each day's output. UrjaKhata joins it to the metered energy for that day and gives kWh, ₹ and kg CO₂ per tonne.</p>
+  </div>
+  <div class="controls">
+    <label class="speed">Month <select id="ledMonth"></select></label>
+    <button class="btn ghost" id="ledSample">Fill illustrative output</button>
+    <button class="btn ghost" id="ledClear">Clear</button>
+    <span class="note" id="ledSaved" style="margin:0"></span>
+  </div>
+  <div class="kpis" id="ledKpis"></div>
+  <div class="grid g2">
+    <div class="card"><h3>Daily output entry</h3><p class="note">Energy (kWh, ₹) is real metered data for each day. Tonnes come from the shift supervisor's melt log; in a pilot this arrives by WhatsApp or from Tally/ERP.</p>
+      <div class="tablewrap"><table id="ledTable"></table></div></div>
+    <div class="card"><h3>Energy per tonne, day by day</h3><p class="note" id="ledChartNote">Enter output for a few days to draw the trend.</p><canvas id="cLedger" height="250"></canvas></div>
+  </div>
+  <div class="card"><h3>Why this matters</h3>
+    <p class="p">A bill can fall because the plant made less. kWh per tonne shows whether the plant actually got more efficient. In a BEE-supported audit of SME foundries, specific energy consumption is the yardstick for every efficiency measure, and it is the number a lender or buyer asks for.</p>
+  </div>
+</section>
+
+<!-- LIVE FLOOR -->
+<section id="live" class="tab">
+  <div class="head">
+    <h1>Live floor: one day replayed every 15 minutes</h1>
+    <p class="sub" id="replayNote"></p>
+  </div>
+  <div class="controls">
+    <button id="play" class="btn">▶ Play day</button>
+    <button id="reset" class="btn ghost">Reset</button>
+    <label class="speed">Speed <select id="speed"><option value="250">1×</option><option value="90" selected>3×</option><option value="30">10×</option></select></label>
+    <div class="clock" id="clock">00:00</div>
+  </div>
+  <div class="kpis" id="liveTiles"></div>
+  <div id="alertBanner"></div>
+  <div class="grid g31">
+    <div class="card"><h3>Load now vs the plant's normal pattern</h3><div style="position:relative;height:300px"><canvas id="cLive"></canvas></div><div style="position:relative;height:120px"><canvas id="cPF"></canvas></div></div>
+    <div class="card phone">
+      <div class="wa-head"><div class="avatar">UK</div><div><b>UrjaKhata Coach</b><br><span>Shop floor · WhatsApp</span></div>
+        <button class="lang" id="lang">हिं / EN</button></div>
+      <div class="wa-body" id="wa"></div>
+    </div>
+  </div>
+</section>
+
+<!-- HEALTH -->
+<section id="health" class="tab">
+  <div class="head">
+    <h1>Health watch: catch failures from the meter, before they cost a shift</h1>
+    <p class="sub">Three detectors read the electrical signature: sustained over-consumption, load left on at night, and power-factor collapse.</p>
+  </div>
+  <div class="card"><div class="badge tested">Tested</div><h3>Detection test on planted faults (measured)</h3><p class="note" id="testMethod"></p><div id="scoreboard" class="score"></div>
+    <div class="tablewrap" style="margin-top:12px"><table id="countTable"></table></div><p class="note" id="countNote" style="margin-top:8px"></p><details class="defs"><summary>How "caught", recall and precision are defined</summary><div id="defs"></div></details></div>
+  <div class="card">
+    <div class="badge unconf">Unconfirmed</div>
+    <h3>Detect → act → verify: alerts on the real Jul–Dec 2018 data</h3>
+    <div class="funnel" id="funnel"></div>
+    <div class="filters" id="alertFilters">
+      <button data-k="all" class="on">All</button><button data-k="drift">Over-consumption</button><button data-k="idle">Night load</button><button data-k="pf">Power factor</button>
+    </div>
+    <p class="note">No plant logs exist for 2018, so these alerts cannot be confirmed. Click through the workflow the supervisor would use. Historical-data replay with simulated supervisor responses; not field-verified corrective actions. The 3-day recurrence check looks at the same hours on the next 3 days of real data. It shows whether the pattern came back, not why: across all 37 alerts, 28 show no recurrence and 9 recur. Estimated exposure is the rupee value if the anomaly is real, avoidable waste, not verified savings.</p>
+    <div class="tablewrap"><table id="alertTable"></table></div>
+  </div>
+</section>
+
+<!-- TARIFF -->
+<section id="tariff" class="tab">
+  <div class="head">
+    <h1>Tariff optimiser: same kWh, smaller bill</h1>
+    <p class="sub">Moves flexible jobs (compressor charging, grinding, shot-blast, pumping) from the peak tariff window into the same day's solar tariff window (09:00–17:00), with no new contract-demand exceedance.</p>
+  </div>
+  <div class="card">
+    <div class="slider">
+      <label for="flex">Share of peak-hour energy that is flexible</label>
+      <input type="range" id="flex" min="0" max="2" step="1" value="1">
+      <div class="ticks"><span>10%</span><span>20%</span><span>30%</span></div>
+    </div>
+    <div class="kpis" id="shiftKpis"></div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3>Energy by tariff window, before and after (20% flexible)</h3><canvas id="cShift" height="220"></canvas></div>
+    <div class="card"><h3>Demand check before and after the shift (kVA)</h3><div id="guardCards"></div></div>
+  </div>
+</section>
+
+<!-- PROOF -->
+<section id="proof" class="tab">
+  <div class="head row">
+    <div>
+      <h1>Proof Pack: measurement evidence and savings assessment</h1>
+      <p class="sub">An IPMVP-inspired, whole-facility workflow: validate the baseline first, then compare. Each section says how strong its evidence is.</p>
+    </div>
+    <a class="btn" href="report.html" target="_blank" rel="noopener">Generate evidence report</a>
+  </div>
+  <div class="grid g2">
+    <div class="card"><div class="badge tested">1 · Measured</div><h3>Baseline model validation</h3><div id="mvStats"></div></div>
+    <div class="card"><h3>Baseline vs actual, unseen Jul–Dec (weekly)</h3><canvas id="cBaseline" height="210"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="badge sim">2 · Simulated</div>
+    <h3>Savings scenario: coach actions applied to the real Jul–Dec 2018 readings</h3>
+    <p class="note">Each action is run on its own and together, so bill savings and energy savings stay separate. Output is unchanged. Not a field result.</p>
+    <div class="tablewrap"><table id="attrTable"></table></div>
+    <h3 style="margin-top:16px">Monthly statement (both actions)</h3>
+    <div class="tablewrap"><table id="proofTable"></table></div>
+  </div>
+  <div class="card">
+    <div class="badge unconf">3 · Verification status</div>
+    <h3>Simulation only: not field-verified</h3>
+    <p class="p">The public dataset has no production tonnage and no record of actions taken, so savings cannot be verified here. A pilot adds the melt log (for kWh/t), the supervisor's action log and a reference-meter check; savings are then reported against a production-adjusted baseline, ideally reviewed by an accredited energy auditor.</p>
+  </div>
+</section>
+
+<!-- DATA -->
+<section id="data" class="tab">
+  <div class="head"><h1>Data &amp; method</h1><p class="sub">What is real, what is assumed, and what is simulated.</p></div>
+  <div class="grid g2">
+    <div class="card"><h3>Data used</h3><div id="dataBlock"></div></div>
+    <div class="card"><h3>Assumptions you can change</h3><div id="assumeBlock"></div><p class="note">All set in <code>engine/config.py</code>; re-run <code>python -m engine.run_pipeline</code>.</p></div>
+  </div>
+  <div class="card"><h3>Engines</h3>
+    <ol class="engines">
+      <li><b>Ledger</b>: kWh, ₹ (ToD tariff) and kgCO₂ (CEA 0.710 t/MWh) for every 15-minute interval, rolled up by day and month.</li>
+      <li><b>Baseline</b>: gradient-boosted model of the plant's normal shape by 15-minute slot and weekday, scaled by its trailing 7-day activity. Trained Jan–Jun, tested on unseen Jul–Dec.</li>
+      <li><b>Health watch</b> (electrical-signature anomaly and fault detection, not remaining-life prediction): sustained residual above baseline (drift), night-time load above the plant's own floor (idle), power factor 0.18 below its working median (capacitor fault).</li>
+      <li><b>Tariff optimiser</b>: greedy shift of flexible peak energy into the lowest-load solar intervals; each interval is kept under 92% of contract demand in kVA (reactive power stays with its interval).</li>
+      <li><b>Per-tonne ledger</b>: daily metered kWh, ₹ and kgCO₂ divided by the day's output entered from the melt log.</li>
+      <li><b>Coach &amp; Proof Pack</b>: each alert becomes one rupee-valued action in English or Hindi; an IPMVP-inspired whole-facility workflow with ASHRAE Guideline 14 accuracy checks; not a certified M&amp;V statement.</li>
+    </ol>
+  </div>
+</section>
+</main>
+<footer>UrjaKhata prototype · Schneider Electric Yuva Yodha 2026 · Challenge 04 · Real data: UCI Steel Industry Energy Consumption (2018). Tariff and contract values are assumptions.</footer>
+<script src="app.js"></script>
+</body>
+</html>
