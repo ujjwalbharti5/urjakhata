@@ -323,8 +323,8 @@
     $("#scoreboard").innerHTML = html;
     const c = d.counts_per_run;
     $("#countTable").innerHTML = `<tr><th>Average per run</th><th class="n">Planted</th><th class="n">Caught (TP)</th><th class="n">Missed (FN)</th><th class="n">Alerts raised</th><th class="n">Duplicate alerts</th><th class="n">False alerts (FP)</th><th class="n">Precision</th><th class="n">F1</th></tr>
-      <tr><td>Jul–Dec 2018, 60 planted faults</td><td class="n">${fmt(c.planted)}</td><td class="n">${fmt(c.caught, 1)}</td><td class="n">${fmt(c.missed, 1)}</td><td class="n">${fmt(c.alerts, 1)}</td><td class="n">${fmt(c.duplicate_alerts, 1)}</td><td class="n">${fmt(c.unmatched_alerts, 1)}</td><td class="n">${pct(d.precision.mean, 1)}</td><td class="n">${d.f1.mean.toFixed(2)}*</td></tr>`;
-    $("#countNote").innerHTML = `Counts are averages over 10 runs, so they can be fractional. Scoring is event level: each planted fault counts once (<b>TP</b> = caught). A long fault can trigger a second alert; those ${fmt(c.duplicate_alerts, 1)} <b>duplicates</b> are counted separately, not as TP or FP. <b>False alerts</b> touched no planted fault; real behaviour in the data may cause some, so precision = TP ÷ (TP + FP) = ${pct(d.precision.mean, 1)} is a lower bound. *F1 is a lower bound for the same reason.`;
+      <tr><td>Jul–Dec 2018, 60 planted faults</td><td class="n">${fmt(c.planted)}</td><td class="n">${fmt(c.caught, 1)}</td><td class="n">${fmt(c.missed, 1)}</td><td class="n">${fmt(c.alerts, 1)}</td><td class="n">${fmt(c.duplicate_alerts, 1)}</td><td class="n">${fmt(c.unmatched_alerts, 1)}</td><td class="n">${pct(d.precision.mean, 1)}</td><td class="n">${d.f1.mean.toFixed(2)}</td></tr>`;
+    $("#countNote").innerHTML = `Counts are averages over 10 runs, so they can be fractional. Scoring is event level: each planted fault counts once (<b>TP</b> = caught). A long fault can trigger a second alert; those ${fmt(c.duplicate_alerts, 1)} <b>duplicates</b> are counted separately, not as TP or FP. <b>False alerts</b> touched no planted fault; all of them count as false, even if real plant behaviour caused some. Precision = TP ÷ (TP + FP) = ${pct(d.precision.mean, 1)}; if duplicates are counted as false too, it is ${pct(d.precision_dup_false.mean, 1)}.`;
     $("#defs").innerHTML = "<ul>" + Object.entries(d.definitions).map(([k, v]) => `<li><b>${esc(k)}</b>: ${esc(v)}</li>`).join("") + "</ul>";
     renderAlerts("all");
     document.querySelectorAll("#alertFilters button").forEach((b) =>
@@ -372,24 +372,30 @@
   // ---------- TARIFF ----------
   draw.tariff = function () {
     const sens = R.tariff_shift_sensitivity;
+    const wp = D.window_profile;
+    const sign = { night: 0, solar: 1, peak: -1 };   // energy moves from the peak window to the solar window
+    const after = (s) => wp.map((w) => (w.kwh_before + sign[w.window] * s.kwh_moved) / 1000);
+    let shiftChart = null;
     const show = (i) => {
       const s = sens[i], base = R.tariff_shift;
+      $("#shiftTitle").textContent = `Energy by tariff window, before and after (${pct(s.flexible_share, 0)} flexible)`;
+      if (shiftChart) { shiftChart.data.datasets[1].data = after(s); shiftChart.update(); }
       $("#shiftKpis").innerHTML =
         kpi("Bill saving", lakh(s.saving_inr) + " / yr", pct(s.saving_pct) + " of the ToD bill", "good") +
         kpi("Energy used", "unchanged", "same kWh, different hours") +
-        kpi("Peak apparent demand", fmt(base.max_kva_after, 0) + " kVA", "before " + fmt(base.max_kva_before, 0) + " kVA · contract " + R.demand_guard.contract_kva + " kVA") +
+        kpi("Peak apparent demand", fmt(s.max_kva_after, 0) + " kVA", "before " + fmt(base.max_kva_before, 0) + " kVA · contract " + R.demand_guard.contract_kva + " kVA") +
         kpi("Flexible share", pct(s.flexible_share, 0), "flexible-load assumption; to be validated at the pilot site");
     };
-    $("#flex").addEventListener("input", (e) => show(+e.target.value));
-    show(1);
-    const wp = D.window_profile;
-    chart("#cShift", {
+    const flex = $("#flex");
+    flex.oninput = (e) => show(+e.target.value);
+    show(+flex.value);
+    shiftChart = chart("#cShift", {
       type: "bar",
       data: {
         labels: wp.map((w) => w.window[0].toUpperCase() + w.window.slice(1)),
         datasets: [
           { label: "Before (MWh)", data: wp.map((w) => w.kwh_before / 1000), backgroundColor: C.grey, borderRadius: 4 },
-          { label: "After (MWh)", data: wp.map((w) => w.kwh_after / 1000), backgroundColor: C.green, borderRadius: 4 },
+          { label: "After (MWh)", data: after(sens[+flex.value]), backgroundColor: C.green, borderRadius: 4 },
         ],
       },
       options: { scales: { y: { beginAtZero: true, title: { display: true, text: "MWh / year" } } } },
@@ -401,7 +407,7 @@
         <tr><td>Intervals above warning (${fmt(t.warn_kva)} kVA)</td><td class="n">${t.intervals_over_warn_before}</td><td class="n">${t.intervals_over_warn_after}</td></tr>
         <tr><td>Intervals above contract (${g.contract_kva} kVA)</td><td class="n">${t.intervals_over_contract_before}</td><td class="n">${t.intervals_over_contract_after}</td></tr></table>
        <p class="note">The shift is not a peak-demand reduction. It moves energy only into intervals with kVA headroom, so it creates no new exceedances: the 662 kVA warning level was already crossed 6 times (low power factor, handled by the capacitor-bank alert), and the assumed 720 kVA contract was never exceeded, before or after.</p>
-       <div class="gc"><div class="h">Demand guard</div><div class="p">Contract ${g.contract_kva} kVA (assumed). The 15-minute demand crossed ${fmt(g.warn_at_kva)} kVA in <b>${g.intervals_over_warn}</b> intervals on ${g.days_with_warning} days, peaking at <b>${fmt(g.max_kva)} kVA</b>. The coach warns the floor 15 minutes ahead to hold a non-critical load.</div></div>
+       <div class="gc"><div class="h">Demand guard</div><div class="p">Contract ${g.contract_kva} kVA (assumed). The 15-minute demand crossed ${fmt(g.warn_at_kva)} kVA in <b>${g.intervals_over_warn}</b> intervals on ${g.days_with_warning} days, peaking at <b>${fmt(g.max_kva)} kVA</b>. The coach warns the floor within 15 minutes, so it can hold a non-critical load.</div></div>
        <div class="gc"><div class="h">Power factor</div><div class="p"><b>${pct(p.busy_share_below_0_90, 0)}</b> of working intervals ran below 0.90 (median ${p.busy_pf_median.toFixed(2)}). Preliminary estimate: an APFC panel of about <b>${fmt(p.apfc_kvar_p95)} kVAR</b> (95th percentile of the reactive gap) would hold 0.95. Final sizing needs a site study of harmonics and load.</div></div>
        <div class="gc"><div class="h">Tariff used</div><div class="p">${D.tod_windows.map((t) => `${t.name} ${String(t.start).padStart(2, "0")}–${String(t.end).padStart(2, "0")}: ₹${t.rate}`).join(" · ")}. Shape follows India's ToD rules (solar ≥20% cheaper, C&amp;I peak ≥1.2×); base rate assumed.</div></div>`;
   };
@@ -415,7 +421,7 @@
        <div class="stat"><span class="k">Monthly NMBE</span><span class="v">${pct(b.monthly.nmbe)}</span></div>
        <div class="stat"><span class="k">ASHRAE Guideline 14 monthly (15% / ±5%)</span><span class="v">${ok(b.monthly.pass)}</span></div>
        <div class="stat"><span class="k">Hourly CV(RMSE) (limit 30%)</span><span class="v">${pct(b.hourly.cv_rmse, 0)} ${ok(b.hourly.pass)}</span></div>
-       <p class="note" style="margin-top:8px">The model is trained on Jan–Jun and tested on Jul–Dec, which it never saw. Monthly accuracy meets the ASHRAE limits; hourly accuracy does not, because this dataset has no production record. Adding production and operating variables lets a production-adjusted baseline be built and re-tested; hourly accuracy remains subject to validation.</p>`;
+       <p class="note" style="margin-top:8px">The model is trained on Jan–Jun and tested on Jul–Dec, which it never saw. Monthly accuracy is within the ASHRAE limits; hourly accuracy is not, because this dataset has no production record. This is exploratory, not a G14-compliant baseline: it trains on 6 months, not 12. Adding production and operating variables lets a production-adjusted baseline be built and re-tested; hourly accuracy remains subject to validation.</p>`;
     $("#attrTable").innerHTML = `<tr><th>Action (Jul–Dec 2018)</th><th class="n">kWh saved</th><th class="n">% of kWh</th><th class="n">₹ saved</th><th class="n">% of bill</th><th class="n">t CO₂ avoided</th></tr>` +
       R.pilot_attribution.map((a) => `<tr${a.action === "Both actions" ? ' class="total"' : ""}><td>${esc(a.action)}</td><td class="n">${fmt(Math.abs(a.kwh_saved) < 0.5 ? 0 : a.kwh_saved)}</td><td class="n">${pct(Math.abs(a.kwh_pct))}</td><td class="n">${fmt(a.inr_saved)}</td><td class="n">${pct(a.inr_pct)}</td><td class="n">${a.tco2_avoided.toFixed(2)}</td></tr>`).join("");
     const bw = D.baseline_weekly;

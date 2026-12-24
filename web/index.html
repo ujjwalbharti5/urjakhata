@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>UrjaKhata · Energy ledger</title>
-<meta name="claude:search" content="An energy-management dashboard prototype for small factories, running on a year of real 15-minute meter readings. Tabs show an owner overview, a per-tonne energy ledger with daily output entry, a replayed live day with a WhatsApp-style coach in English and Hindi, fault detection with a detect-act-verify workflow, a time-of-day tariff optimiser and an evidence report. Clean green and white industrial dashboard style.">
 <meta name="description" content="UrjaKhata prototype: an energy ledger, health watch, tariff optimiser and proof pack for small factories, running on real plant meter data.">
 <link rel="stylesheet" href="style.css">
 <script src="vendor/chart.umd.min.js"></script>
@@ -132,7 +131,7 @@
     <div class="kpis" id="shiftKpis"></div>
   </div>
   <div class="grid g2">
-    <div class="card"><h3>Energy by tariff window, before and after (20% flexible)</h3><canvas id="cShift" height="220"></canvas></div>
+    <div class="card"><h3 id="shiftTitle">Energy by tariff window, before and after (20% flexible)</h3><canvas id="cShift" height="220"></canvas></div>
     <div class="card"><h3>Demand check before and after the shift (kVA)</h3><div id="guardCards"></div></div>
   </div>
 </section>

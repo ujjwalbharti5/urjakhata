@@ -40,13 +40,13 @@ let h=`<h2>0 · Data and status of each claim</h2>
 <tr><td>Monthly CV(RMSE)</td><td class="n">${p(b.monthly.cv_rmse)}</td><td class="n">15%</td><td>${ok(b.monthly.cv_rmse<=.15)}</td></tr>
 <tr><td>Monthly NMBE</td><td class="n">${p(b.monthly.nmbe)}</td><td class="n">±5%</td><td>${ok(Math.abs(b.monthly.nmbe)<=.05)}</td></tr>
 <tr><td>Hourly CV(RMSE)</td><td class="n">${p(b.hourly.cv_rmse,0)}</td><td class="n">30%</td><td>${ok(b.hourly.pass)}</td></tr></table>
-<p class="note">Hourly accuracy fails because the dataset has no production record; the pilot adds daily tonnage for a production-adjusted baseline.</p>
+<p class="note">Hourly accuracy fails because the dataset has no production record; the pilot adds daily tonnage for a production-adjusted baseline. Exploratory, not a G14-compliant baseline: it trains on 6 months, not 12.</p>
 <h2>2 · Fault detection test <span class="tag m">Measured</span></h2>
 <p>${d.method}.</p>
 <table><tr><th>Fault type</th><th class="n">Recall (mean)</th><th class="n">Range</th><th class="n">Median hours to alert</th></tr>
 ${[["idle","Load left on at night"],["pf","Capacitor bank failure"],["drift","Sustained over-consumption"]].map(([k,n])=>`<tr><td>${n}</td><td class="n">${p(d.by_type[k].recall.mean,0)}</td><td class="n">${p(d.by_type[k].recall.min,0)}–${p(d.by_type[k].recall.max,0)}</td><td class="n">${d.by_type[k].median_hours_to_alert.mean.toFixed(1)}</td></tr>`).join("")}
 <tr class="t"><td>All</td><td class="n">${p(d.overall_recall.mean,0)}</td><td class="n">${p(d.overall_recall.min,0)}–${p(d.overall_recall.max,0)}</td><td></td></tr></table>
-<p>Per run (average): ${f(d.counts_per_run.planted)} planted, ${f(d.counts_per_run.caught,1)} caught, ${f(d.counts_per_run.missed,1)} missed; ${f(d.counts_per_run.alerts,1)} alerts raised, ${f(d.counts_per_run.duplicate_alerts,1)} duplicate alerts on already-caught faults; event-level precision TP÷(TP+FP) ${p(d.precision.mean,1)} (lower bound: alerts from real behaviour in the data count as false), F1 ${d.f1.mean.toFixed(2)} (also a lower bound).</p>
+<p>Per run (average): ${f(d.counts_per_run.planted)} planted, ${f(d.counts_per_run.caught,1)} caught, ${f(d.counts_per_run.missed,1)} missed; ${f(d.counts_per_run.alerts,1)} alerts raised, ${f(d.counts_per_run.duplicate_alerts,1)} duplicate alerts on already-caught faults; event-level precision TP÷(TP+FP) ${p(d.precision.mean,1)} (${p(d.precision_dup_false.mean,1)} if duplicates count as false too), F1 ${d.f1.mean.toFixed(2)}. Alerts touching no planted fault all count as false, even if real plant behaviour caused some.</p>
 <h2>3 · Savings scenario <span class="tag s">Simulated</span></h2>
 <p>Coach actions applied to the real Jul–Dec 2018 readings: 30% of excess night load trimmed; 20% of peak-window energy moved to solar hours under a kVA cap. Output unchanged.</p>
 <table><tr><th>Action</th><th class="n">kWh saved</th><th class="n">% kWh</th><th class="n">₹ saved</th><th class="n">% bill</th><th class="n">t CO₂</th></tr>
