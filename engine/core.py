@@ -337,6 +337,7 @@ def score_detection(events: pd.DataFrame, truth: list[dict], weeks: float) -> di
                       "alerts": int(len(events)), "matched_alerts": matched_alerts, "unmatched_alerts": false_alerts,
                       "duplicate_alerts": int(duplicates),
                       "precision": round(precision, 3) if precision is not None else None,
+                      "precision_dup_false": round(caught / (caught + false_alerts + duplicates), 3) if (caught + false_alerts) else None,
                       "f1": round(2 * precision * recall / (precision + recall), 3) if precision else None,
                       "false_alerts_per_week": round(false_alerts / weeks, 2)}
     return out

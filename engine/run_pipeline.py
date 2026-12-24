@@ -141,6 +141,7 @@ def main():
                     for k in ("drift", "idle", "pf")},
         "overall_recall": agg("overall", "recall"),
         "precision": agg("overall", "precision"),
+        "precision_dup_false": agg("overall", "precision_dup_false"),
         "f1": agg("overall", "f1"),
         "counts_per_run": {k: round(float(np.mean([r["overall"][k] for r in runs])), 1)
                            for k in ("planted", "caught", "missed", "alerts", "matched_alerts", "unmatched_alerts", "duplicate_alerts")},
@@ -149,8 +150,8 @@ def main():
                       "(alert starts before the fault ends + 2 h and ends after the fault starts)",
             "recall": "planted faults caught / planted faults",
             "precision": "event level, one alert per fault: caught faults / (caught faults + alerts touching no planted fault). "
-                         "Extra alerts on an already-caught fault are counted separately as duplicates. Alerts caused by real "
-                         "behaviour in the data count as false, so it is a lower bound",
+                         "Extra alerts on an already-caught fault are counted separately as duplicates. Every alert that touches "
+                         "no planted fault counts as false, even if real plant behaviour caused it",
             "runs": "each run plants faults on different, randomly chosen days of Jul-Dec 2018 (fixed seeds)",
         },
         "unmatched_alerts_per_week": agg("overall", "false_alerts_per_week"),
@@ -176,7 +177,10 @@ def main():
     shift_sens = []
     for share in (0.10, 0.20, 0.30):
         _, s = K.optimise_shift(df, flexible_share=share)
-        shift_sens.append({"flexible_share": share, "saving_inr": s["saving_inr"], "saving_pct": s["saving_pct"]})
+        shift_sens.append({"flexible_share": share, "saving_inr": s["saving_inr"], "saving_pct": s["saving_pct"],
+                           "kwh_moved": s["kwh_moved"], "max_kva_after": s["max_kva_after"],
+                           "intervals_over_warn_after": s["intervals_over_warn_after"],
+                           "intervals_over_contract_after": s["intervals_over_contract_after"]})
     guard = K.demand_guard(df)
     pf = K.power_factor_report(df)
     window_profile = []
@@ -329,9 +333,9 @@ def write_markdown(r: dict):
     lines += [
         f"- Average per run: {c['planted']:.0f} planted, {c['caught']:.1f} caught (TP), {c['missed']:.1f} missed (FN); "
         f"{c['alerts']:.1f} alerts raised, {c['matched_alerts']:.1f} matched a planted fault, {c['unmatched_alerts']:.1f} did not.",
-        f"- Recall {d['overall_recall']['mean']:.0%}, precision {d['precision']['mean']:.0%}, F1 {d['f1']['mean']:.2f}. "
+        f"- Recall {d['overall_recall']['mean']:.0%}, precision {d['precision']['mean']:.1%}, F1 {d['f1']['mean']:.2f}. "
         "Alerts not matched to a planted fault come from real behaviour in the data and cannot be confirmed without plant logs, "
-        "so precision is a lower bound.",
+        f"so every one of them counts as false. If duplicate alerts are counted as false too, precision is {d['precision_dup_false']['mean']:.1%}.",
         "- Definitions: " + "; ".join(f"*{k}*: {v}" for k, v in d["definitions"].items()) + ".",
         f"- Follow-up on the {af['alerts']} alerts raised on untouched Jul-Dec data: the pattern cleared within 3 days for "
         f"{af['cleared_next_3_days']} and recurred for {af['recurred_next_3_days']} ({af['note']}).",
@@ -357,10 +361,10 @@ def write_markdown(r: dict):
         "## 4. Baseline for measurement & verification (IPMVP-inspired, whole facility)",
         f"- Model: {b['model']}. Trained {b['train_period']}, tested {b['test_period']}.",
         f"- Monthly CV(RMSE) **{b['monthly']['cv_rmse']:.1%}**, NMBE {b['monthly']['nmbe']:.1%} → "
-        f"{'meets' if b['monthly']['pass'] else 'misses'} ASHRAE Guideline 14 monthly limits (15% / ±5%).",
+        f"{'within' if b['monthly']['pass'] else 'outside'} the ASHRAE Guideline 14 monthly limits (15% / ±5%).",
         f"- Hourly CV(RMSE) {b['hourly']['cv_rmse']:.0%} → misses the 30% hourly limit. The dataset has no production "
         f"(tonnage) record; the pilot adds the melt log for a production-adjusted baseline.",
-        "- This is not a certified M&V statement.",
+        "- Exploratory, not a G14-compliant baseline (it trains on 6 months, not 12), and not a certified M&V statement.",
         "",
         "## 5. Simulated savings scenario (Jul-Dec 2018, real readings)",
         "",
