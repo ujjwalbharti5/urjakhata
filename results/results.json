@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-20 20:14",
+  "generated": "2026-12-24 18:27",
   "dataset": {
     "name": "Steel Industry Energy Consumption (UCI ML Repository, id 851)",
     "type": "real plant meter data, 15-minute intervals",
@@ -141,6 +141,11 @@
       "min": 0.529,
       "max": 0.605
     },
+    "precision_dup_false": {
+      "mean": 0.552,
+      "min": 0.529,
+      "max": 0.591
+    },
     "f1": {
       "mean": 0.669,
       "min": 0.626,
@@ -158,7 +163,7 @@
     "definitions": {
       "caught": "a planted fault counts as caught when an alert of the same type overlaps its window (alert starts before the fault ends + 2 h and ends after the fault starts)",
       "recall": "planted faults caught / planted faults",
-      "precision": "event level, one alert per fault: caught faults / (caught faults + alerts touching no planted fault). Extra alerts on an already-caught fault are counted separately as duplicates. Alerts caused by real behaviour in the data count as false, so it is a lower bound",
+      "precision": "event level, one alert per fault: caught faults / (caught faults + alerts touching no planted fault). Extra alerts on an already-caught fault are counted separately as duplicates. Every alert that touches no planted fault counts as false, even if real plant behaviour caused it",
       "runs": "each run plants faults on different, randomly chosen days of Jul-Dec 2018 (fixed seeds)"
     },
     "unmatched_alerts_per_week": {
@@ -200,17 +205,29 @@
     {
       "flexible_share": 0.1,
       "saving_inr": 80442.0,
-      "saving_pct": 0.01124
+      "saving_pct": 0.01124,
+      "kwh_moved": 25138.0,
+      "max_kva_after": 701.4,
+      "intervals_over_warn_after": 6,
+      "intervals_over_contract_after": 0
     },
     {
       "flexible_share": 0.2,
       "saving_inr": 160883.0,
-      "saving_pct": 0.02248
+      "saving_pct": 0.02248,
+      "kwh_moved": 50276.0,
+      "max_kva_after": 701.4,
+      "intervals_over_warn_after": 6,
+      "intervals_over_contract_after": 0
     },
     {
       "flexible_share": 0.3,
       "saving_inr": 241325.0,
-      "saving_pct": 0.03372
+      "saving_pct": 0.03372,
+      "kwh_moved": 75414.0,
+      "max_kva_after": 701.4,
+      "intervals_over_warn_after": 6,
+      "intervals_over_contract_after": 0
     }
   ],
   "demand_guard": {

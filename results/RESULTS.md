@@ -1,6 +1,6 @@
 # UrjaKhata prototype: measured results
 
-Generated 2026-12-20 20:14 by `python -m engine.run_pipeline`. All numbers below are produced by the code in this repo.
+Generated 2026-12-24 18:27 by `python -m engine.run_pipeline`. All numbers below are produced by the code in this repo.
 
 ## Data
 - Steel Industry Energy Consumption (UCI ML Repository, id 851): real plant meter data, 15-minute intervals, 35,040 rows, 2018-01-01 to 2018-12-31.
@@ -18,8 +18,8 @@ Generated 2026-12-20 20:14 by `python -m engine.run_pipeline`. All numbers below
   - Load left on at night (60-120 kW): 100% caught, median 2.8 h to alert.
   - Capacitor bank failure (power factor collapse): 96% caught, median 1.2 h to alert.
 - Average per run: 60 planted, 49.2 caught (TP), 10.8 missed (FN); 89.0 alerts raised, 51.1 matched a planted fault, 37.9 did not.
-- Recall 82%, precision ≥56.5% (lower bound), F1 ≥0.67. Alerts not matched to a planted fault come from real behaviour in the data and cannot be confirmed without plant logs, so precision is a lower bound.
-- Definitions: *caught*: a planted fault counts as caught when an alert of the same type overlaps its window (alert starts before the fault ends + 2 h and ends after the fault starts); *recall*: planted faults caught / planted faults; *precision*: event level, one alert per fault: caught faults / (caught faults + alerts touching no planted fault). Extra alerts on an already-caught fault are counted separately as duplicates. Alerts caused by real behaviour in the data count as false, so it is a lower bound; *runs*: each run plants faults on different, randomly chosen days of Jul-Dec 2018 (fixed seeds).
+- Recall 82%, precision 56.5%, F1 0.67. Alerts not matched to a planted fault come from real behaviour in the data and cannot be confirmed without plant logs, so every one of them counts as false. If duplicate alerts are counted as false too, precision is 55.2%.
+- Definitions: *caught*: a planted fault counts as caught when an alert of the same type overlaps its window (alert starts before the fault ends + 2 h and ends after the fault starts); *recall*: planted faults caught / planted faults; *precision*: event level, one alert per fault: caught faults / (caught faults + alerts touching no planted fault). Extra alerts on an already-caught fault are counted separately as duplicates. Every alert that touches no planted fault counts as false, even if real plant behaviour caused it; *runs*: each run plants faults on different, randomly chosen days of Jul-Dec 2018 (fixed seeds).
 - Follow-up on the 37 alerts raised on untouched Jul-Dec data: the pattern cleared within 3 days for 28 and recurred for 9 (same clock hours on the next 3 days of real data; nobody acted in 2018, so this measures persistence, not savings).
 
 ## 3. Tariff optimiser (ToD)
@@ -38,9 +38,9 @@ Generated 2026-12-20 20:14 by `python -m engine.run_pipeline`. All numbers below
 
 ## 4. Baseline for measurement & verification (IPMVP-inspired, whole facility)
 - Model: shape(15-min slot, weekday) x trailing 7-day activity level. Trained 2018-01-01 to 2018-06-30, tested 2018-07-01 to 2018-12-31 (unseen).
-- Monthly CV(RMSE) **9.9%**, NMBE -1.9% → meets ASHRAE Guideline 14 monthly limits (15% / ±5%).
+- Monthly CV(RMSE) **9.9%**, NMBE -1.9% → within the ASHRAE Guideline 14 monthly limits (15% / ±5%).
 - Hourly CV(RMSE) 71% → misses the 30% hourly limit. The dataset has no production (tonnage) record; the pilot adds the melt log for a production-adjusted baseline.
-- This is not a certified M&V statement.
+- Exploratory, not a G14-compliant baseline (it trains on 6 months, not 12), and not a certified M&V statement.
 
 ## 5. Simulated savings scenario (Jul-Dec 2018, real readings)
 
